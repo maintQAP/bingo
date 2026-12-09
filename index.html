@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>우리 팀 연말 회식 TMI 추리 빙고</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard Web Font -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- Confetti for celebration -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Noto Sans KR', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    .word-keep {
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes bingoGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 2px #F59E0B, 0 6px 16px -4px rgba(245, 158, 11, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 0 3px #D97706, 0 10px 22px -2px rgba(245, 158, 11, 0.55);
+      }
+    }
+    .bingo-line-cell {
+      animation: bingoGlow 2s infinite ease-in-out;
+      background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%) !important;
+      border-color: #F59E0B !important;
+    }
+
+    textarea::-webkit-scrollbar {
+      width: 6px;
+    }
+    textarea::-webkit-scrollbar-thumb {
+      background-color: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-slate-50 selection:bg-indigo-200 selection:text-indigo-900">
+
+  <!-- 상단 네비게이션 헤더 -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+    <div class="max-w-xl mx-auto px-3 sm:px-4 pt-3 pb-2.5 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="switchTopTab('player')" class="flex items-center gap-2 text-left group">
+          <span class="text-xl sm:text-2xl group-hover:scale-110 transition-transform" role="img" aria-label="party">🥂</span>
+          <div>
+            <h1 id="headerMainTitle" class="text-sm sm:text-base font-extrabold text-amber-300 tracking-tight leading-tight">
+              우리 팀 TMI 추리 빙고
+            </h1>
+            <p id="headerSubTitle" class="text-[11px] text-slate-300">
+              연말 회식 소통 & 추리 미니게임
+            </p>
+          </div>
+        </button>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+          블라인드 안전모드
+        </span>
+      </div>
+
+      <!-- 상단 탭 메뉴 -->
+      <nav id="mainTopNav" class="grid grid-cols-2 gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80">
+        <button
+          type="button"
+          id="tabBtnPlayer"
+          onclick="switchTopTab('player')"
+          class="py-2 px-2 rounded-lg text-xs font-extrabold transition bg-amber-400 text-slate-900 shadow-xs"
+        >
+          팀원 참여
+        </button>
+        <button
+          type="button"
+          id="tabBtnResult"
+          onclick="switchTopTab('result')"
+          class="py-2 px-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white"
+        >
+          🏆 결과 발표 보기
+        </button>
+        <button
+          type="button"
+          id="tabBtnHost"
+          onclick="switchTopTab('host')"
+          class="hidden py-2 px-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white"
+        >
+          주최자 (만들기/집계)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300 max-w-[92vw]">
+    <div class="bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2 text-xs sm:text-sm font-semibold">
+      <span id="toastIcon" class="shrink-0">✅</span>
+      <span id="toastMsg" class="word-keep">완료되었습니다.</span>
+    </div>
+  </div>
+
+  <!-- 메인 컨테이너 -->
+  <main class="flex-grow max-w-xl w-full mx-auto px-3.5 sm:px-4 py-5">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: 팀원 참여 모드 (입장 -> 추리 빙고판 -> 블라인드 제출) -->
+    <!-- ========================================================= -->
+    <section id="sectionPlayer" class="space-y-4">
+
+      <!-- 1-A. 초대 코드 입장 카드 -->
+      <div id="playerJoinView" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-5 animate-pop">
+        <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-5 space-y-1.5">
+          <span class="inline-block text-[11px] font-bold bg-amber-400/20 text-amber-300 px-2.5 py-0.5 rounded-full">
+            STEP 1 · 팀원 입장
+          </span>
+          <h2 id="playerJoinHeading" class="text-lg sm:text-xl font-extrabold tracking-tight">
+            초대 코드로 나만의 빙고판 열기
+          </h2>
+          <p id="playerJoinSubDesc" class="text-xs text-slate-300 leading-relaxed word-keep">
+            주최자가 단톡방에 올린 <strong>초대 메시지(또는 초대 코드)</strong>를 붙여넣고 내 이름을 입력하세요. 팀원마다 질문 위치가 다르게 섞입니다!
+          </p>
+        </div>
+
+        <!-- 링크로 자동 연결된 경우 표시되는 배너 -->
+        <div id="autoInviteLoadedBanner" class="hidden bg-emerald-50 border border-emerald-300 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[11px] font-extrabold text-emerald-700 block">✅ 게임 정보 자동 연결 완료</span>
+            <strong id="autoInviteGameTitle" class="text-xs sm:text-sm text-slate-900 truncate block">2026 연말 회식 TMI 빙고</strong>
+          </div>
+          <button
+            type="button"
+            onclick="toggleManualInviteBox()"
+            class="text-[11px] font-bold text-slate-500 hover:text-slate-800 underline shrink-0"
+          >
+            코드 직접 변경
+          </button>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label for="playerNameInput" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+              1. 내 이름 (순위 집계에 표시됩니다)
+            </label>
+            <input
+              type="text"
+              id="playerNameInput"
+              maxlength="20"
+              placeholder="예: 김민수"
+              onkeydown="if(event.key==='Enter') startParticipantGame()"
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+            />
+          </div>
+
+          <div id="manualInviteInputWrapper">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="playerInviteInput" class="text-xs sm:text-sm font-bold text-slate-800">
+                2. 초대 메시지 또는 초대 코드 붙여넣기
+              </label>
+              <button
+                type="button"
+                onclick="fillSampleInviteForPlayer()"
+                class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 underline"
+              >
+                체험용 샘플 넣기
+              </button>
+            </div>
+            <textarea
+              id="playerInviteInput"
+              rows="4"
+              placeholder="단톡방에서 복사한 초대 메시지 전체를 여기에 그대로 붙여넣으세요! (BINGO_INVITE::... 자동 인식)"
+              class="w-full p-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+            ></textarea>
+          </div>
+
+          <button
+            type="button"
+            onclick="startParticipantGame()"
+            class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-md transition flex items-center justify-center gap-2"
+          >
+            <span>🎲</span>
+            <span>내 무작위 빙고판 시작하기</span>
+          </button>
+        </div>
+
+        <!-- 작성 중이던 빙고판 복구 배너 -->
+        <div id="playerResumeBox" class="hidden pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+          <p class="text-xs text-slate-600 truncate">
+            진행 중인 빙고: <strong id="playerResumeLabel" class="text-slate-900"></strong>
+          </p>
+          <button
+            type="button"
+            onclick="resumePlayerSession()"
+            class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs rounded-xl transition shrink-0"
+          >
+            이어서 하기 →
+          </button>
+        </div>
+      </div>
+
+      <!-- 1-B. 팀원 개인 추리 빙고판 (제출 전) -->
+      <div id="playerBoardView" class="hidden space-y-4 animate-pop">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="boardPlayerBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold truncate">
+                참여자
+              </span>
+              <span id="boardSizeBadge" class="text-xs font-semibold text-slate-500 shrink-0">3×3</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1 word-keep">
+              칸을 눌러 주인공 이름을 채워주세요. 모르면 팀원에게 질문하거나 추측!
+            </p>
+          </div>
+
+          <div class="bg-slate-900 text-amber-300 px-3 py-1.5 rounded-xl text-right shrink-0">
+            <span class="text-[10px] text-slate-300 block leading-none">작성 현황</span>
+            <span id="boardProgressText" class="text-base font-extrabold">0 / 9</span>
+          </div>
+        </div>
+
+        <!-- 빙고 보드 그리드 -->
+        <div class="bg-white p-2.5 sm:p-3.5 rounded-2xl shadow-md border border-slate-200">
+          <div id="playerBingoGrid" class="grid gap-2 sm:gap-2.5">
+            <!-- JS 동적 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 제출 버튼 영역 -->
+        <div class="space-y-2.5">
+          <button
+            type="button"
+            onclick="openBlindSubmitModal()"
+            class="w-full py-4 px-5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-lg transition flex items-center justify-center gap-2"
+          >
+            <span>🔒</span>
+            <span>최종 제출하기 (블라인드 접수)</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onclick="reshufflePlayerBoard()"
+              class="py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 font-semibold text-xs rounded-xl transition"
+            >
+              🔀 칸 위치 다시 섞기
+            </button>
+            <button
+              type="button"
+              onclick="resetToPlayerJoin()"
+              class="py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 font-semibold text-xs rounded-xl transition"
+            >
+              ← 입장 화면으로
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1-C. 블라인드 제출 완료 화면 (정답 유출 원천 차단) -->
+      <div id="playerBlindSubmittedView" class="hidden space-y-4 animate-pop">
+        <div class="bg-white rounded-3xl p-6 shadow-md border-2 border-emerald-500/40 text-center space-y-4">
+          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl shadow-inner">
+            🔒
+          </div>
+          <div class="space-y-1.5">
+            <span class="inline-block text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-3 py-0.5 rounded-full">
+              블라인드 접수 완료 · 정답 비공개 모드
+            </span>
+            <h2 class="text-xl font-extrabold text-slate-900">
+              <span id="submittedPlayerNameDisplay">참여자</span>님, 제출이 완료되었습니다!
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed word-keep">
+              다른 팀원에게 정답이 유출되지 않도록 <strong>채점 결과와 실제 정답은 주최자 집계 전까지 비공개</strong>로 보호됩니다.
+            </p>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-left space-y-2">
+            <p class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+              <span>📌</span>
+              <span>다음 단계 안내</span>
+            </p>
+            <ol class="text-xs text-slate-600 space-y-1 list-decimal list-inside leading-relaxed word-keep">
+              <li>아래 <strong>[제출 코드 복사하기]</strong> 버튼을 누르세요.</li>
+              <li><strong>주최자 개인 카톡(또는 단톡방)</strong>에 붙여넣어 전송해 주세요.</li>
+              <li>모든 팀원이 제출하면 주최자가 <strong>결과 발표 링크/코드</strong>를 공유해 드립니다!</li>
+            </ol>
+          </div>
+
+          <button
+            type="button"
+            onclick="copyPlayerSubmissionCode()"
+            class="w-full py-4 px-5 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-amber-300 font-extrabold text-sm sm:text-base rounded-2xl shadow-lg transition flex items-center justify-center gap-2"
+          >
+            <span>📋</span>
+            <span>제출 코드 복사하기 (주최자 카톡 전송용)</span>
+          </button>
+
+          <textarea
+            id="playerSubmissionPreview"
+            rows="3"
+            readonly
+            class="w-full p-3 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-500 font-mono focus:outline-none"
+          ></textarea>
+
+          <button
+            type="button"
+            onclick="resetToPlayerJoin()"
+            class="w-full py-2.5 text-xs font-semibold text-slate-400 hover:text-slate-600 transition"
+          >
+            처음 입장 화면으로 돌아가기
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: 🏆 결과 발표 보기 (전체 순위 + 정답 공개 + 내 빙고판) -->
+    <!-- ========================================================= -->
+    <section id="sectionResult" class="hidden space-y-4 animate-pop">
+
+      <!-- 2-A. 결과 코드 입력 박스 -->
+      <div id="publicResultInputBox" class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+        <div class="bg-gradient-to-br from-purple-950 via-indigo-950 to-slate-900 text-white rounded-2xl p-5 space-y-1.5">
+          <span class="inline-block text-[11px] font-bold bg-amber-400/20 text-amber-300 px-2.5 py-0.5 rounded-full">
+            🏆 실시간 시상식 & 정답 공개
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">
+            최종 순위 및 TMI 정답 확인하기
+          </h2>
+          <p class="text-xs text-slate-300 leading-relaxed word-keep">
+            주최자가 단톡방에 올린 <strong>결과 발표 메시지(또는 링크)</strong>를 열면 1등부터 순위표와 모든 TMI의 실제 주인공, 내 빙고판 채점 결과까지 한눈에 볼 수 있습니다!
+          </p>
+        </div>
+
+        <div class="space-y-3">
+          <label for="publicResultPasteInput" class="block text-xs sm:text-sm font-bold text-slate-800">
+            주최자가 보낸 결과 발표 메시지 붙여넣기
+          </label>
+          <textarea
+            id="publicResultPasteInput"
+            rows="4"
+            placeholder="주최자가 카톡으로 공유한 [TMI 빙고 최종 결과 발표] 메시지 전체를 붙여넣으세요! (BINGO_RES::... 자동 인식)"
+            class="w-full p-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-purple-500 transition"
+          ></textarea>
+          <button
+            type="button"
+            onclick="loadPublicResultFromInput()"
+            class="w-full py-3.5 px-4 bg-purple-600 hover:bg-purple-700 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-md transition flex items-center justify-center gap-2"
+          >
+            <span>🎉</span>
+            <span>최종 순위 및 정답 공개하기</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2-B. 공개된 최종 순위 및 정답 대시보드 -->
+      <div id="publicResultDashboard" class="hidden space-y-4 animate-pop">
+        <!-- 타이틀 배너 -->
+        <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 text-white rounded-3xl p-5 shadow-md flex items-center justify-between gap-3">
+          <div>
+            <span class="inline-block text-[11px] font-extrabold bg-slate-900/25 px-2.5 py-0.5 rounded-full mb-1">
+              총 <span id="pubTotalPlayers">0</span>명 참여 완료
+            </span>
+            <h2 id="pubGameTitle" class="text-lg sm:text-xl font-extrabold tracking-tight word-keep">
+              2026 연말 회식 TMI 빙고 최종 결과
+            </h2>
+            <p class="text-xs text-amber-50 mt-0.5">
+              순위표에서 <strong>내 이름</strong>을 터치하면 내 빙고판 O/X 결과를 볼 수 있습니다!
+            </p>
+          </div>
+          <div class="text-4xl shrink-0">🏆</div>
+        </div>
+
+        <!-- 전체 순위표 -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900">🥇 최종 순위표</h3>
+            <span id="pubSortBadge" class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+              빙고 줄 수 우선 정렬
+            </span>
+          </div>
+          <div id="pubRankingList" class="space-y-2.5">
+            <!-- JS 동적 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 문항별 실제 정답 공개 -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 space-y-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">🔍 TMI 문항별 실제 주인공 & 정답률</h3>
+            <p class="text-xs text-slate-500">각 TMI의 실제 주인공과 팀원들의 정답률입니다.</p>
+          </div>
+          <div id="pubQuestionStatsList" class="space-y-2.5">
+            <!-- JS 동적 렌더링 -->
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="resetPublicResultView()"
+          class="w-full py-3 rounded-2xl bg-white border border-slate-200 text-xs font-bold text-slate-500 hover:text-slate-800 transition"
+        >
+          다른 결과 코드 입력하기
+        </button>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: 주최자 모드 (1. 게임 만들기 / 2. 실시간 순위 집계함)  -->
+    <!-- ========================================================= -->
+    <section id="sectionHost" class="hidden space-y-4 animate-pop">
+
+      <!-- 주최자 내부 서브 탭 -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-200/80 p-1.5 rounded-2xl">
+        <button
+          type="button"
+          id="hostSubBtnCreate"
+          onclick="switchHostSubTab('create')"
+          class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition bg-white text-slate-900 shadow-xs"
+        >
+          1. 게임 만들기 & 코드 생성
+        </button>
+        <button
+          type="button"
+          id="hostSubBtnRank"
+          onclick="switchHostSubTab('rank')"
+          class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900"
+        >
+          2. 실시간 순위 집계함
+        </button>
+      </div>
+
+      <!-- ------------------------------------------------------- -->
+      <!-- HOST SUB-TAB 1: 게임 만들기 & 초대 코드 생성            -->
+      <!-- ------------------------------------------------------- -->
+      <div id="hostCreateView" class="space-y-4">
+        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-5">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
+              우리 팀 TMI 추리 빙고 세팅
+            </h2>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed word-keep">
+              사전 설문으로 모은 <strong>TMI 내용 | 정답자 이름</strong>을 입력하세요. 정답과 설정된 PIN 번호는 암호화되어 초대 코드에 담기므로 팀원들은 절대 미리 볼 수 없습니다.
+            </p>
+          </div>
+
+          <!-- 게임 제목 & 주최자 PIN -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label for="hostTitleInput" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+                회식 빙고 제목
+              </label>
+              <input
+                type="text"
+                id="hostTitleInput"
+                value="2026 연말 회식 우리 팀 TMI 빙고"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+            <div>
+              <label for="hostPinSettingInput" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+                주최자 PIN 변경
+              </label>
+              <div class="flex gap-1.5">
+                <input
+                  type="text"
+                  id="hostPinSettingInput"
+                  maxlength="6"
+                  value="1234"
+                  placeholder="예: 5678"
+                  class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 text-sm font-extrabold text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <button
+                  type="button"
+                  onclick="saveHostPinImmediately()"
+                  class="px-2.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs shrink-0 transition"
+                >
+                  저장
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 빙고판 크기 선택 -->
+          <div>
+            <span class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+              빙고판 크기 선택
+            </span>
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                id="gridSizeBtn3"
+                onclick="selectHostGridSize(3)"
+                class="py-2.5 px-2 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-extrabold text-xs sm:text-sm flex flex-col items-center transition"
+              >
+                <span>3 × 3 (추천)</span>
+                <span class="text-[11px] font-normal text-amber-700">총 9칸</span>
+              </button>
+              <button
+                type="button"
+                id="gridSizeBtn4"
+                onclick="selectHostGridSize(4)"
+                class="py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs sm:text-sm flex flex-col items-center hover:bg-slate-50 transition"
+              >
+                <span>4 × 4</span>
+                <span class="text-[11px] font-normal text-slate-400">총 16칸</span>
+              </button>
+              <button
+                type="button"
+                id="gridSizeBtn5"
+                onclick="selectHostGridSize(5)"
+                class="py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs sm:text-sm flex flex-col items-center hover:bg-slate-50 transition"
+              >
+                <span>5 × 5</span>
+                <span class="text-[11px] font-normal text-slate-400">총 25칸</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TMI 목록 입력 -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="hostCluesTextarea" class="text-xs sm:text-sm font-bold text-slate-800">
+                TMI 내용 | 정답자 이름 (한 줄에 1개)
+              </label>
+              <span id="hostClueCountPill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                12문항 입력됨
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 mb-2 leading-relaxed word-keep">
+              형식: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-slate-800">TMI 문구 | 이름</code> (엑셀에서 두 열을 복사해 붙여넣어도 자동 인식됩니다!)
+            </p>
+            <textarea
+              id="hostCluesTextarea"
+              rows="8"
+              oninput="refreshHostClueCount()"
+              class="w-full p-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500"
+            ></textarea>
+            <div class="flex justify-between items-center mt-1.5">
+              <button type="button" onclick="loadHostSampleClues()" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 underline">
+                샘플 데이터 채우기
+              </button>
+              <button type="button" onclick="clearHostCluesText()" class="text-[11px] text-rose-500 hover:text-rose-700">
+                모두 지우기
+              </button>
+            </div>
+          </div>
+
+          <!-- 팀원 이름 후보 목록 -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="hostCandidatesInput" class="text-xs sm:text-sm font-bold text-slate-800">
+                팀원 이름 보기 목록 <span class="text-slate-400 font-normal">(쉼표 구분)</span>
+              </label>
+              <button
+                type="button"
+                onclick="autoExtractCandidatesFromClues()"
+                class="text-[11px] font-bold text-amber-700 hover:text-amber-900 underline"
+              >
+                위 정답자 이름 자동 추출
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 mb-1.5 word-keep">
+              26명 팀원 전체 이름을 적어두면 참여자가 칸을 눌렀을 때 터치로 간편하게 이름을 선택할 수 있습니다. (비워두면 위 정답자 이름이 자동 반영됩니다)
+            </p>
+            <input
+              type="text"
+              id="hostCandidatesInput"
+              placeholder="예: 김민수, 이지은, 박서준, 최유리, 정현우, 강하늘..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+
+          <button
+            type="button"
+            onclick="createHostInvitePayload()"
+            class="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-amber-300 font-extrabold text-sm sm:text-base rounded-2xl shadow-md transition flex items-center justify-center gap-2"
+          >
+            <span>🔐</span>
+            <span>팀원 공유용 초대 코드 생성하기</span>
+          </button>
+        </div>
+
+        <!-- 생성된 초대 코드 공유 카드 -->
+        <div id="hostInviteOutputCard" class="hidden bg-amber-50 border-2 border-amber-300 rounded-3xl p-5 space-y-3.5 shadow-sm animate-pop">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-extrabold text-amber-950 flex items-center gap-1.5">
+              <span>🎉</span>
+              <span>초대 코드가 준비되었습니다!</span>
+            </h3>
+            <span class="text-[11px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-md">정답 & PIN 암호화 완료</span>
+          </div>
+
+          <p class="text-xs text-amber-900 leading-relaxed word-keep">
+            아래 <strong>[카톡 공지용 초대 메시지 전체 복사]</strong>를 눌러 단톡방에 공유해 주세요. (설정하신 PIN 번호도 이 링크에 자동 적용되었습니다.)
+          </p>
+
+          <textarea
+            id="hostInviteMessageBox"
+            rows="6"
+            readonly
+            class="w-full p-3 rounded-xl bg-white border border-amber-200 text-xs text-slate-700 leading-relaxed focus:outline-none"
+          ></textarea>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              type="button"
+              onclick="copyFullKakaoInvite()"
+              class="py-3 px-3.5 bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm rounded-xl shadow transition flex items-center justify-center gap-1.5"
+            >
+              <span>📋</span>
+              <span>카톡 공지용 초대 메시지 복사</span>
+            </button>
+            <button
+              type="button"
+              onclick="copyDirectInviteUrl()"
+              class="py-3 px-3.5 bg-white hover:bg-slate-50 border border-amber-300 text-amber-950 font-bold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-1.5"
+            >
+              <span>🔗</span>
+              <span>원클릭 참여 링크만 복사</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ------------------------------------------------------- -->
+      <!-- HOST SUB-TAB 2: 실시간 순위 집계함 & 결과 발표 공유      -->
+      <!-- ------------------------------------------------------- -->
+      <div id="hostRankView" class="hidden space-y-4">
+        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
+              실시간 순위 및 정답률 집계함
+            </h2>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed word-keep">
+              팀원들이 카톡으로 보낸 <strong>제출 코드(BINGO_SUB::...)들을 한꺼번에 복사(드래그)해서 붙여넣으세요.</strong> 카톡 대화나 날짜가 섞여 있어도 제출 데이터만 자동으로 찾아 채점합니다!
+            </p>
+          </div>
+
+          <textarea
+            id="hostSubmissionsPasteBox"
+            rows="6"
+            placeholder="팀원들이 카톡으로 보낸 제출 코드들을 여기에 한꺼번에 붙여넣으세요..."
+            class="w-full p-3.5 rounded-xl border border-slate-300 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          ></textarea>
+
+          <div class="flex gap-2">
+            <button
+              type="button"
+              onclick="processHostSubmissions()"
+              class="flex-1 py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-extrabold text-sm rounded-xl shadow transition flex items-center justify-center gap-2"
+            >
+              <span>📊</span>
+              <span>순위 및 정답률 집계하기</span>
+            </button>
+            <button
+              type="button"
+              onclick="clearHostAggregated()"
+              class="py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs rounded-xl transition"
+            >
+              초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- 집계 완료 결과 영역 -->
+        <div id="hostAggregatedDashboard" class="hidden space-y-4 animate-pop">
+
+          <!-- 보라색 결과 발표 공유하기 박스 -->
+          <div class="bg-gradient-to-br from-purple-900 via-indigo-900 to-slate-900 text-white rounded-3xl p-5 shadow-md space-y-3.5 border border-purple-700/60">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">📢</span>
+                <div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-amber-300">
+                    결과 발표 공유하기 (팀원 전체 폰에서 확인)
+                  </h3>
+                  <p class="text-[11px] text-purple-200 word-keep">
+                    아래 버튼으로 단톡방에 공유하면 팀원 각자 폰에서 순위와 정답을 볼 수 있습니다!
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                onclick="copyPublicResultKakaoMessage()"
+                class="py-3 px-3.5 bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-sm rounded-xl shadow transition flex items-center justify-center gap-1.5"
+              >
+                <span>💬</span>
+                <span>카톡 결과 발표 메시지 복사</span>
+              </button>
+              <button
+                type="button"
+                onclick="copyPublicResultDirectLink()"
+                class="py-3 px-3.5 bg-white/15 hover:bg-white/25 active:scale-[0.99] text-white font-bold text-xs sm:text-sm rounded-xl border border-white/20 transition flex items-center justify-center gap-1.5"
+              >
+                <span>🔗</span>
+                <span>결과 발표 링크 복사</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 주최자 순위표 -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold text-indigo-600">총 <span id="hostAggCount">0</span>명 채점 완료</span>
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">🏆 실시간 순위표</h3>
+              </div>
+
+              <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                <button
+                  type="button"
+                  id="hostSortBingoBtn"
+                  onclick="changeHostSortMode('bingo')"
+                  class="px-2.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition"
+                >
+                  빙고 줄 수 우선
+                </button>
+                <button
+                  type="button"
+                  id="hostSortCorrectBtn"
+                  onclick="changeHostSortMode('correct')"
+                  class="px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition"
+                >
+                  정답 개수 우선
+                </button>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-500">
+              ※ 각 참여자를 클릭하면 개인별 상세 O/X 빙고판을 팝업으로 확인할 수 있습니다.
+            </p>
+
+            <div id="hostRankingList" class="space-y-2.5">
+              <!-- JS 동적 렌더링 -->
+            </div>
+          </div>
+
+          <!-- 문항별 실제 정답 & 정답률 통계 -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 space-y-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">📈 문항별 실제 정답 및 정답률 통계</h3>
+              <p class="text-[11px] text-slate-500">정답률이 높은 순으로 정렬됩니다.</p>
+            </div>
+            <div id="hostQuestionStatsList" class="space-y-2.5">
+              <!-- JS 동적 렌더링 -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="max-w-xl w-full mx-auto px-4 py-6 text-center text-[11px] text-slate-400 space-y-2">
+    <p>2026 연말 회식 TMI 추리 빙고 · 서버 저장 없이 브라우저에서 안전하게 작동합니다</p>
+    <div>
+      <button
+        type="button"
+        id="footerHostUnlockBtn"
+        onclick="openHostPinModal()"
+        class="text-[11px] text-slate-400 hover:text-slate-600 underline underline-offset-2 transition"
+      >
+        🔒 주최자 관리 모드 열기
+      </button>
+      <button
+        type="button"
+        id="footerHostLockBtn"
+        onclick="lockHostMode()"
+        class="hidden text-[11px] text-amber-600 hover:text-amber-800 font-semibold underline underline-offset-2 transition"
+      >
+        🔓 주최자 모드 잠그기 (팀원 화면으로 전환)
+      </button>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 0: 주최자 비밀번호(PIN) 인증 모달                   -->
+  <!-- ========================================================= -->
+  <div id="hostPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl space-y-4 text-center animate-pop">
+      <div class="w-12 h-12 mx-auto rounded-full bg-slate-900 text-amber-300 flex items-center justify-center text-2xl">
+        🔐
+      </div>
+      <div class="space-y-1">
+        <h3 class="text-base font-extrabold text-slate-900">주최자 관리 모드 인증</h3>
+        <p class="text-xs text-slate-500 leading-relaxed word-keep">
+          게임 생성 및 순위 집계를 위해 주최자 PIN 번호를 입력해 주세요. (미변경 시 초기 기본값: <strong class="text-slate-800">1234</strong>)
+        </p>
+      </div>
+      <input
+        type="password"
+        id="hostPinVerifyInput"
+        maxlength="6"
+        inputmode="numeric"
+        placeholder="PIN 입력"
+        onkeydown="if(event.key==='Enter') verifyHostPin()"
+        class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-lg font-extrabold tracking-widest focus:outline-none focus:ring-2 focus:ring-slate-900"
+      />
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button
+          type="button"
+          onclick="closeHostPinModal()"
+          class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
+        >
+          취소
+        </button>
+        <button
+          type="button"
+          onclick="verifyHostPin()"
+          class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold text-xs transition"
+        >
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: 빙고 칸 주인공 이름 선택 / 직접 입력 모달          -->
+  <!-- ========================================================= -->
+  <div id="cellPickModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[85vh] flex flex-col animate-pop">
+      <div class="flex items-start justify-between gap-2">
+        <div class="space-y-1">
+          <span class="inline-block text-[11px] font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full">
+            이 TMI의 주인공은 누구일까요?
+          </span>
+          <h3 id="cellModalQuestionText" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug word-keep">
+            질문 내용
+          </h3>
+        </div>
+        <button
+          type="button"
+          onclick="closeCellPickModal()"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold shrink-0"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div>
+        <label for="cellModalNameInput" class="block text-xs font-bold text-slate-700 mb-1">
+          이름 직접 입력 (또는 아래 보기에서 터치)
+        </label>
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="cellModalNameInput"
+            maxlength="20"
+            placeholder="주인공 이름 입력"
+            onkeydown="if(event.key==='Enter') saveCellModalChoice()"
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <button
+            type="button"
+            onclick="saveCellModalChoice()"
+            class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shrink-0 transition"
+          >
+            저장
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-grow overflow-y-auto space-y-1.5">
+        <span class="block text-[11px] font-bold text-slate-500">팀원 이름 보기 (터치 시 즉시 입력)</span>
+        <div id="cellModalCandidatesGrid" class="grid grid-cols-3 gap-1.5">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+        <button
+          type="button"
+          onclick="clearCellModalChoice()"
+          class="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition"
+        >
+          칸 비우기
+        </button>
+        <button
+          type="button"
+          onclick="closeCellPickModal()"
+          class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
+        >
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: 블라인드 제출 확인 모달 (confirm() 대체)            -->
+  <!-- ========================================================= -->
+  <div id="blindSubmitModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl space-y-4 text-center animate-pop">
+      <div class="text-4xl">🔒</div>
+      <div class="space-y-1.5">
+        <h3 class="text-base font-extrabold text-slate-900">최종 제출할까요?</h3>
+        <p id="blindSubmitModalDesc" class="text-xs text-slate-500 leading-relaxed word-keep">
+          제출 후에는 답안을 수정할 수 없으며, 정답 유출 방지를 위해 채점 결과는 비공개로 접수됩니다.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button
+          type="button"
+          onclick="closeBlindSubmitModal()"
+          class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
+        >
+          더 고민하기
+        </button>
+        <button
+          type="button"
+          onclick="confirmBlindSubmission()"
+          class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs transition"
+        >
+          네, 제출합니다!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: 참여자 개인 상세 O/X 빙고판 모달 (주최자/결과발표 공용) -->
+  <!-- ========================================================= -->
+  <div id="participantDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3.5 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col animate-pop">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="detailModalRankBadge" class="inline-block text-[11px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">
+            1위
+          </span>
+          <h3 id="detailModalPlayerTitle" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">
+            참여자님의 빙고판 결과
+          </h3>
+          <p id="detailModalScoreSub" class="text-xs font-semibold text-indigo-600">
+            2줄 빙고 · 정답 7/9개 (78%)
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closeParticipantDetailModal()"
+          class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold shrink-0"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="overflow-y-auto flex-grow">
+        <div id="detailModalGrid" class="grid gap-1.5 sm:gap-2">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="closeParticipantDetailModal()"
+        class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition"
+      >
+        닫기
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 상수 및 샘플 데이터
+    // =========================================================
+    const SAMPLE_CLUES = [
+      "주말마다 클라이밍을 즐긴다 | 김민수",
+      "한겨울 영하 날씨에도 무조건 아이스 아메리카노 | 이지은",
+      "민트초코와 하와이안 피자를 둘 다 사랑한다 | 박서준",
+      "올해 로또 5등 이상 당첨된 적이 있다 | 최유리",
+      "바리스타 자격증을 보유하고 있다 | 정현우",
+      "아침 알람을 6개 이상 맞춰두고 잔다 | 강하늘",
+      "혼자 조용히 레고 조립하는 것이 취미다 | 한소희",
+      "탕수육은 무조건 부먹파다 | 윤도현",
+      "출근 시간만 편도 1시간 이상 걸린다 | 서강준",
+      "올해 해외여행을 다녀왔다 | 송혜교",
+      "집에서 고양이 두 마리를 모시는 집사다 | 남주혁",
+      "공포영화를 혼자 불 끄고 보는 마니아다 | 김태리"
+    ].join("\n");
+
+    const XOR_KEY = "TMI_YEAR_END_BINGO_2026_SECURE_KEY";
+    const STORAGE_KEY_PLAYER = "tmi_bingo_player_v3";
+    const STORAGE_KEY_HOST = "tmi_bingo_host_v3";
+    const STORAGE_KEY_HOST_UNLOCKED = "tmi_bingo_host_unlocked_v1";
+    const STORAGE_KEY_HOST_PIN = "tmi_bingo_host_pin_v1";
+
+    // 전역 상태
+    let hostGridSize = 3;
+    let lastCreatedInviteCode = "";
+    let isHostUnlocked = false;
+    let inviteEmbeddedPin = ""; // 초대 링크(#inv=...)에 암호화되어 들어있는 주최자 PIN
+    let activeCellIndex = -1;
+    let activeGame = null;
+    let playerState = null;
+
+    let hostSubmissions = []; // [{ name, size, bingoLines, correctCount, total, accuracy, cells: [{q, a, guess, isCorrect}] }]
+    let hostSortMode = "bingo"; // 'bingo' | 'correct'
+    let lastGeneratedResultCode = "";
+
+    // =========================================================
+    // 2. 유틸리티 & 암호화 인코딩/디코딩 헬퍼
+    // =========================================================
+    let toastTimer = null;
+    function showToast(msg, icon = "✅") {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastMsg").textContent = msg;
+      document.getElementById("toastIcon").textContent = icon;
+      toast.classList.remove("opacity-0", "translate-y-3");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-3");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2800);
+    }
+
+    function copyToClipboard(text, successMsg) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg, "📋");
+      } catch (e) {
+        showToast("복사에 실패했습니다. 텍스트를 직접 선택해 복사해 주세요.", "⚠️");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function getPublicHttpUrl() {
+      const protocol = window.location.protocol;
+      if (protocol === "http:" || protocol === "https:") {
+        return window.location.origin + window.location.pathname;
+      }
+      return "";
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function normalizePersonName(name) {
+      return String(name || "")
+        .trim()
+        .replace(/\s+/g, "")
+        .replace(/(님|프로|매니저|팀장|부장|차장|과장|대리|주임|사원|선임|책임|수석)$/, "");
+    }
+
+    function shuffleList(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function simpleHash(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return String(hash);
+    }
+
+    function encodeSecurePayload(obj) {
+      const jsonStr = JSON.stringify(obj);
+      const utf8Bytes = new TextEncoder().encode(jsonStr);
+      const keyBytes = new TextEncoder().encode(XOR_KEY);
+      const xored = new Uint8Array(utf8Bytes.length);
+      for (let i = 0; i < utf8Bytes.length; i++) {
+        xored[i] = utf8Bytes[i] ^ keyBytes[i % keyBytes.length];
+      }
+      let bin = "";
+      for (let i = 0; i < xored.length; i++) {
+        bin += String.fromCharCode(xored[i]);
+      }
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeSecurePayload(token) {
+      try {
+        let b64 = token.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4 !== 0) b64 += "=";
+        const bin = atob(b64);
+        const xored = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          xored[i] = bin.charCodeAt(i);
+        }
+        const keyBytes = new TextEncoder().encode(XOR_KEY);
+        const utf8Bytes = new Uint8Array(xored.length);
+        for (let i = 0; i < xored.length; i++) {
+          utf8Bytes[i] = xored[i] ^ keyBytes[i % keyBytes.length];
+        }
+        const jsonStr = new TextDecoder().decode(utf8Bytes);
+        return JSON.parse(jsonStr);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // =========================================================
+    // 3. 상단 네비게이션 탭 전환 & 주최자 잠금/해제
+    // =========================================================
+    function getEffectiveHostPin() {
+      // 1순위: 초대 링크(#inv=...)에 암호화되어 포함된 PIN
+      if (inviteEmbeddedPin && inviteEmbeddedPin.trim().length > 0) {
+        return inviteEmbeddedPin.trim();
+      }
+      // 2순위: 브라우저 localStorage에 저장된 주최자 PIN
+      try {
+        const localPin = localStorage.getItem(STORAGE_KEY_HOST_PIN);
+        if (localPin && localPin.trim().length > 0) {
+          return localPin.trim();
+        }
+      } catch (e) {}
+      // 3순위: 최초 기본값 1234
+      return "1234";
+    }
+
+    function saveHostPinImmediately() {
+      const inputEl = document.getElementById("hostPinSettingInput");
+      const newPin = inputEl.value.trim();
+      if (!newPin) {
+        showToast("변경할 PIN 번호를 입력해 주세요.", "⚠️");
+        inputEl.focus();
+        return;
+      }
+      inviteEmbeddedPin = newPin;
+      try {
+        localStorage.setItem(STORAGE_KEY_HOST_PIN, newPin);
+        const savedHost = JSON.parse(localStorage.getItem(STORAGE_KEY_HOST) || "null");
+        if (savedHost) {
+          savedHost.pin = newPin;
+          localStorage.setItem(STORAGE_KEY_HOST, JSON.stringify(savedHost));
+        }
+      } catch (e) {}
+      showToast(`주최자 PIN이 [${newPin}]으로 저장되었습니다! (새 초대 코드 생성 시 링크에도 반영됩니다)`, "🔐");
+    }
+
+    function applyHostVisibilityState() {
+      const nav = document.getElementById("mainTopNav");
+      const hostTabBtn = document.getElementById("tabBtnHost");
+      const unlockBtn = document.getElementById("footerHostUnlockBtn");
+      const lockBtn = document.getElementById("footerHostLockBtn");
+
+      if (isHostUnlocked) {
+        nav.classList.remove("grid-cols-2");
+        nav.classList.add("grid-cols-3");
+        hostTabBtn.classList.remove("hidden");
+        unlockBtn.classList.add("hidden");
+        lockBtn.classList.remove("hidden");
+      } else {
+        nav.classList.remove("grid-cols-3");
+        nav.classList.add("grid-cols-2");
+        hostTabBtn.classList.add("hidden");
+        unlockBtn.classList.remove("hidden");
+        lockBtn.classList.add("hidden");
+      }
+    }
+
+    function openHostPinModal() {
+      document.getElementById("hostPinVerifyInput").value = "";
+      document.getElementById("hostPinModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("hostPinVerifyInput").focus(), 50);
+    }
+
+    function closeHostPinModal() {
+      document.getElementById("hostPinModal").classList.add("hidden");
+    }
+
+    function verifyHostPin() {
+      const entered = document.getElementById("hostPinVerifyInput").value.trim();
+      const targetPin = getEffectiveHostPin();
+      if (entered === targetPin) {
+        isHostUnlocked = true;
+        try {
+          localStorage.setItem(STORAGE_KEY_HOST_UNLOCKED, "true");
+        } catch (e) {}
+        closeHostPinModal();
+        applyHostVisibilityState();
+        switchTopTab("host");
+        showToast("주최자 관리 모드가 열렸습니다!", "🔓");
+      } else {
+        showToast("PIN 번호가 일치하지 않습니다.", "⚠️");
+        document.getElementById("hostPinVerifyInput").select();
+      }
+    }
+
+    function lockHostMode() {
+      isHostUnlocked = false;
+      try {
+        localStorage.removeItem(STORAGE_KEY_HOST_UNLOCKED);
+      } catch (e) {}
+      applyHostVisibilityState();
+      switchTopTab("player");
+      showToast("주최자 모드가 숨김 처리되었습니다.", "🔒");
+    }
+
+    function switchTopTab(tabName) {
+      if (tabName === "host" && !isHostUnlocked) {
+        openHostPinModal();
+        return;
+      }
+
+      const sections = {
+        player: document.getElementById("sectionPlayer"),
+        result: document.getElementById("sectionResult"),
+        host: document.getElementById("sectionHost")
+      };
+      const buttons = {
+        player: document.getElementById("tabBtnPlayer"),
+        result: document.getElementById("tabBtnResult"),
+        host: document.getElementById("tabBtnHost")
+      };
+
+      Object.keys(sections).forEach(key => {
+        if (key === tabName) {
+          sections[key].classList.remove("hidden");
+          buttons[key].className = "py-2 px-2 rounded-lg text-xs font-extrabold transition bg-amber-400 text-slate-900 shadow-xs";
+        } else {
+          sections[key].classList.add("hidden");
+          buttons[key].className = "py-2 px-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white";
+        }
+      });
+    }
+
+    function switchHostSubTab(subTab) {
+      const createView = document.getElementById("hostCreateView");
+      const rankView = document.getElementById("hostRankView");
+      const createBtn = document.getElementById("hostSubBtnCreate");
+      const rankBtn = document.getElementById("hostSubBtnRank");
+
+      if (subTab === "create") {
+        createView.classList.remove("hidden");
+        rankView.classList.add("hidden");
+        createBtn.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition bg-white text-slate-900 shadow-xs";
+        rankBtn.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900";
+      } else {
+        createView.classList.add("hidden");
+        rankView.classList.remove("hidden");
+        rankBtn.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition bg-white text-slate-900 shadow-xs";
+        createBtn.className = "py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900";
+      }
+    }
+
+    // =========================================================
+    // 4. 주최자 기능 (1): 게임 만들기 & XOR 암호화 초대 코드 생성
+    // =========================================================
+    function selectHostGridSize(size) {
+      hostGridSize = size;
+      [3, 4, 5].forEach(s => {
+        const btn = document.getElementById(`gridSizeBtn${s}`);
+        if (s === size) {
+          btn.className = "py-2.5 px-2 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-extrabold text-xs sm:text-sm flex flex-col items-center transition";
+          btn.querySelector("span:last-child").className = "text-[11px] font-normal text-amber-700";
+        } else {
+          btn.className = "py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-bold text-xs sm:text-sm flex flex-col items-center hover:bg-slate-50 transition";
+          btn.querySelector("span:last-child").className = "text-[11px] font-normal text-slate-400";
+        }
+      });
+      refreshHostClueCount();
+    }
+
+    function parseHostClueLines() {
+      const raw = document.getElementById("hostCluesTextarea").value;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const items = [];
+      for (const line of lines) {
+        const parts = line.includes("|") ? line.split("|") : line.split("\t");
+        if (parts.length >= 2) {
+          const q = parts[0].replace(/^(\d+[\.\)]\s*|[-•]\s*)/, "").trim();
+          const a = parts.slice(1).join(" ").trim();
+          if (q && a) {
+            items.push({ q, a });
+          }
+        }
+      }
+      return items;
+    }
+
+    function refreshHostClueCount() {
+      const clues = parseHostClueLines();
+      const needed = hostGridSize * hostGridSize;
+      const pill = document.getElementById("hostClueCountPill");
+      if (clues.length < needed) {
+        pill.textContent = `${clues.length}문항 입력됨 (${needed - clues.length}개 더 필요)`;
+        pill.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700";
+      } else {
+        pill.textContent = `${clues.length}문항 입력됨 (생성 가능!)`;
+        pill.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+      }
+    }
+
+    function loadHostSampleClues() {
+      document.getElementById("hostCluesTextarea").value = SAMPLE_CLUES;
+      refreshHostClueCount();
+      showToast("샘플 TMI 데이터를 불러왔습니다.", "📝");
+    }
+
+    function clearHostCluesText() {
+      document.getElementById("hostCluesTextarea").value = "";
+      refreshHostClueCount();
+    }
+
+    function autoExtractCandidatesFromClues() {
+      const clues = parseHostClueLines();
+      if (clues.length === 0) {
+        showToast("먼저 'TMI 내용 | 이름' 목록을 입력해 주세요.", "⚠️");
+        return;
+      }
+      const uniqueNames = Array.from(new Set(clues.map(c => c.a))).sort((a, b) => a.localeCompare(b, "ko"));
+      document.getElementById("hostCandidatesInput").value = uniqueNames.join(", ");
+      showToast(`정답자 ${uniqueNames.length}명의 이름을 추출했습니다!`, "✨");
+    }
+
+    function createHostInvitePayload() {
+      const title = document.getElementById("hostTitleInput").value.trim() || "2026 연말 회식 우리 팀 TMI 빙고";
+      const customPin = document.getElementById("hostPinSettingInput").value.trim() || "1234";
+      inviteEmbeddedPin = customPin;
+      try {
+        localStorage.setItem(STORAGE_KEY_HOST_PIN, customPin);
+      } catch (e) {}
+
+      const clues = parseHostClueLines();
+      const needed = hostGridSize * hostGridSize;
+
+      if (clues.length < needed) {
+        showToast(`${hostGridSize}×${hostGridSize} 빙고는 최소 ${needed}개의 문항이 필요합니다!`, "⚠️");
+        document.getElementById("hostCluesTextarea").focus();
+        return;
+      }
+
+      const typedCandidates = document.getElementById("hostCandidatesInput").value
+        .split(/[,，\n]/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      const answerCandidates = clues.map(c => c.a);
+      const mergedCandidates = Array.from(new Set([...typedCandidates, ...answerCandidates]))
+        .sort((a, b) => a.localeCompare(b, "ko"));
+
+      const payload = {
+        t: title,
+        s: hostGridSize,
+        p: customPin, // 변경된 주최자 PIN도 암호화하여 링크에 포함
+        c: clues.map(item => [item.q, item.a]),
+        n: mergedCandidates
+      };
+
+      const encoded = encodeSecurePayload(payload);
+      lastCreatedInviteCode = `BINGO_INVITE::${encoded}`;
+
+      const publicUrl = getPublicHttpUrl();
+      const msgLines = [
+        `🥂 [${title}] 시작합니다!`,
+        `각자 질문에 해당하는 팀원 이름을 추리해서 빙고판을 채워주세요 🔍`
+      ];
+      if (publicUrl) {
+        msgLines.push(`👉 원클릭 참여 링크: ${publicUrl}#inv=${encoded}`);
+        msgLines.push(`(링크를 누르시면 바로 이름 입력 화면이 열립니다!)`);
+      } else {
+        msgLines.push(`아래 메시지 전체를 복사해 [팀원 참여] 화면에 붙여넣으시면 바로 시작됩니다!`);
+      }
+      msgLines.push(
+        ``,
+        lastCreatedInviteCode
+      );
+
+      document.getElementById("hostInviteMessageBox").value = msgLines.join("\n");
+      const outCard = document.getElementById("hostInviteOutputCard");
+      outCard.classList.remove("hidden");
+      outCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      try {
+        localStorage.setItem(STORAGE_KEY_HOST, JSON.stringify({
+          title,
+          pin: customPin,
+          size: hostGridSize,
+          cluesRaw: document.getElementById("hostCluesTextarea").value,
+          candidatesRaw: document.getElementById("hostCandidatesInput").value
+        }));
+      } catch (e) {}
+
+      showToast(`암호화된 초대 링크가 생성되었습니다! (설정 PIN: ${customPin})`, "🎉");
+    }
+
+    function copyFullKakaoInvite() {
+      const text = document.getElementById("hostInviteMessageBox").value;
+      if (!text) return;
+      copyToClipboard(text, "카톡 공지용 초대 메시지가 복사되었습니다!");
+    }
+
+    function copyDirectInviteUrl() {
+      if (!lastCreatedInviteCode) return;
+      const publicUrl = getPublicHttpUrl();
+      const encodedOnly = lastCreatedInviteCode.replace("BINGO_INVITE::", "");
+      if (publicUrl) {
+        copyToClipboard(`${publicUrl}#inv=${encodedOnly}`, "원클릭 참여 링크가 복사되었습니다!");
+      } else {
+        copyToClipboard(lastCreatedInviteCode, "초대 코드가 복사되었습니다!");
+      }
+    }
+
+    function toggleManualInviteBox() {
+      const box = document.getElementById("manualInviteInputWrapper");
+      box.classList.toggle("hidden");
+    }
+
+    // =========================================================
+    // 5. 팀원 참여 기능: 초대 코드 파싱, 무작위 보드, 블라인드 제출
+    // =========================================================
+    function extractInviteToken(rawText) {
+      if (!rawText) return null;
+      const match = rawText.match(/BINGO_INVITE::([A-Za-z0-9\-_]+)/);
+      if (match) return match[1];
+      const trimmed = rawText.trim();
+      if (/^[A-Za-z0-9\-_]{24,}$/.test(trimmed)) return trimmed;
+      return null;
+    }
+
+    function fillSampleInviteForPlayer() {
+      const clues = parseHostClueLines();
+      const list = clues.length >= 9 ? clues : [
+        { q: "주말마다 클라이밍을 즐긴다", a: "김민수" },
+        { q: "한겨울 영하 날씨에도 무조건 아이스 아메리카노", a: "이지은" },
+        { q: "민트초코와 하와이안 피자를 둘 다 사랑한다", a: "박서준" },
+        { q: "올해 로또 5등 이상 당첨된 적이 있다", a: "최유리" },
+        { q: "바리스타 자격증을 보유하고 있다", a: "정현우" },
+        { q: "아침 알람을 6개 이상 맞춰두고 잔다", a: "강하늘" },
+        { q: "혼자 조용히 레고 조립하는 것이 취미다", a: "한소희" },
+        { q: "탕수육은 무조건 부먹파다", a: "윤도현" },
+        { q: "출근 시간만 편도 1시간 이상 걸린다", a: "서강준" }
+      ];
+      const cands = Array.from(new Set(list.map(i => i.a))).sort((a, b) => a.localeCompare(b, "ko"));
+      const code = "BINGO_INVITE::" + encodeSecurePayload({
+        t: "2026 연말 회식 샘플 TMI 빙고",
+        s: 3,
+        c: list.map(i => [i.q, i.a]),
+        n: cands
+      });
+      document.getElementById("playerInviteInput").value = code;
+      if (!document.getElementById("playerNameInput").value.trim()) {
+        document.getElementById("playerNameInput").value = "홍길동";
+      }
+      showToast("체험용 샘플 초대 코드를 입력했습니다!", "✨");
+    }
+
+    function startParticipantGame() {
+      const name = document.getElementById("playerNameInput").value.trim();
+      const rawInvite = document.getElementById("playerInviteInput").value;
+
+      if (!name) {
+        showToast("본인의 이름을 먼저 입력해 주세요!", "⚠️");
+        document.getElementById("playerNameInput").focus();
+        return;
+      }
+
+      const token = extractInviteToken(rawInvite);
+      if (!token) {
+        showToast("유효한 초대 코드(BINGO_INVITE::...)를 찾지 못했습니다.", "⚠️");
+        document.getElementById("playerInviteInput").focus();
+        return;
+      }
+
+      const decoded = decodeSecurePayload(token);
+      if (!decoded || !Array.isArray(decoded.c) || ![3, 4, 5].includes(decoded.s)) {
+        showToast("초대 코드가 올바르지 않습니다. 다시 복사해 주세요!", "⚠️");
+        return;
+      }
+
+      if (decoded.p) {
+        inviteEmbeddedPin = String(decoded.p).trim();
+      }
+
+      const gameId = simpleHash(token);
+      activeGame = {
+        title: decoded.t || "우리 팀 TMI 빙고",
+        size: decoded.s,
+        clues: decoded.c.map(pair => ({ q: pair[0], a: pair[1] })),
+        candidates: Array.isArray(decoded.n) ? decoded.n : Array.from(new Set(decoded.c.map(p => p[1])))
+      };
+
+      const existing = loadStoredPlayerSession();
+      if (existing && existing.gameId === gameId && existing.playerName === name) {
+        playerState = existing;
+      } else {
+        buildShuffledBoardForPlayer(name, gameId);
+      }
+
+      renderParticipantView();
+    }
+
+    function buildShuffledBoardForPlayer(playerName, gameId) {
+      const totalCells = activeGame.size * activeGame.size;
+      const picked = shuffleList(activeGame.clues).slice(0, totalCells);
+      playerState = {
+        gameId,
+        gameTitle: activeGame.title,
+        playerName,
+        size: activeGame.size,
+        cells: picked.map(item => ({
+          q: item.q,
+          a: item.a,
+          guess: ""
+        })),
+        submitted: false
+      };
+      persistPlayerSession();
+    }
+
+    function persistPlayerSession() {
+      if (!activeGame || !playerState) return;
+      try {
+        localStorage.setItem(STORAGE_KEY_PLAYER, JSON.stringify({
+          game: activeGame,
+          state: playerState
+        }));
+      } catch (e) {}
+    }
+
+    function loadStoredPlayerSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PLAYER);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.game && parsed.state) {
+          activeGame = parsed.game;
+          return parsed.state;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function checkPlayerResumeBanner() {
+      const saved = loadStoredPlayerSession();
+      const box = document.getElementById("playerResumeBox");
+      if (saved && saved.playerName) {
+        document.getElementById("playerResumeLabel").textContent = `${saved.playerName}님 (${saved.gameTitle})`;
+        box.classList.remove("hidden");
+      } else {
+        box.classList.add("hidden");
+      }
+    }
+
+    function resumePlayerSession() {
+      const saved = loadStoredPlayerSession();
+      if (!saved) return;
+      playerState = saved;
+      renderParticipantView();
+    }
+
+    function resetToPlayerJoin() {
+      document.getElementById("playerJoinView").classList.remove("hidden");
+      document.getElementById("playerBoardView").classList.add("hidden");
+      document.getElementById("playerBlindSubmittedView").classList.add("hidden");
+      document.getElementById("headerMainTitle").textContent = "우리 팀 TMI 추리 빙고";
+      document.getElementById("headerSubTitle").textContent = "연말 회식 소통 & 추리 미니게임";
+      checkPlayerResumeBanner();
+    }
+
+    function renderParticipantView() {
+      document.getElementById("playerJoinView").classList.add("hidden");
+      document.getElementById("headerMainTitle").textContent = activeGame.title;
+
+      if (playerState.submitted) {
+        document.getElementById("playerBoardView").classList.add("hidden");
+        document.getElementById("playerBlindSubmittedView").classList.remove("hidden");
+        document.getElementById("headerSubTitle").textContent = `${playerState.playerName}님 · 블라인드 제출 완료`;
+        document.getElementById("submittedPlayerNameDisplay").textContent = playerState.playerName;
+        document.getElementById("playerSubmissionPreview").value = buildPlayerSubmissionText();
+        return;
+      }
+
+      document.getElementById("playerBlindSubmittedView").classList.add("hidden");
+      document.getElementById("playerBoardView").classList.remove("hidden");
+      document.getElementById("headerSubTitle").textContent = `${playerState.playerName}님의 무작위 빙고판`;
+      document.getElementById("boardPlayerBadge").textContent = `👤 ${playerState.playerName}`;
+      document.getElementById("boardSizeBadge").textContent = `${playerState.size}×${playerState.size} 빙고`;
+
+      const gridEl = document.getElementById("playerBingoGrid");
+      const size = playerState.size;
+      const total = size * size;
+      gridEl.style.gridTemplateColumns = `repeat(${size}, minmax(0, 1fr))`;
+      gridEl.innerHTML = "";
+
+      const filled = playerState.cells.filter(c => c.guess.trim().length > 0).length;
+      document.getElementById("boardProgressText").textContent = `${filled} / ${total}`;
+
+      playerState.cells.forEach((cell, idx) => {
+        const hasGuess = cell.guess.trim().length > 0;
+        const card = document.createElement("button");
+        card.type = "button";
+        card.onclick = () => openCellPickModal(idx);
+        card.className = `aspect-square rounded-2xl p-2 flex flex-col justify-between text-center select-none transition-all border-2 active:scale-95 ${
+          hasGuess
+            ? "bg-indigo-50/80 border-indigo-400 text-slate-900 shadow-xs"
+            : "bg-slate-50 hover:bg-amber-50/60 border-slate-200 text-slate-700"
+        }`;
+
+        const qFont = size === 3
+          ? "text-[11px] sm:text-xs"
+          : size === 4
+          ? "text-[10px] sm:text-[11px]"
+          : "text-[9px] sm:text-[10px]";
+
+        card.innerHTML = `
+          <div class="${qFont} font-semibold leading-snug word-keep line-clamp-3 flex-grow flex items-center justify-center w-full">
+            ${escapeHtml(cell.q)}
+          </div>
+          <div class="mt-1 w-full">
+            ${
+              hasGuess
+                ? `<div class="px-1.5 py-1 rounded-lg bg-indigo-600 text-white text-[10px] sm:text-xs font-extrabold truncate">${escapeHtml(cell.guess)}</div>`
+                : `<div class="px-1.5 py-1 rounded-lg bg-white border border-dashed border-slate-300 text-slate-400 text-[10px] font-semibold">+ 이름 선택</div>`
+            }
+          </div>
+        `;
+        gridEl.appendChild(card);
+      });
+    }
+
+    function reshufflePlayerBoard() {
+      if (!playerState || playerState.submitted) return;
+      buildShuffledBoardForPlayer(playerState.playerName, playerState.gameId);
+      renderParticipantView();
+      showToast("빙고 칸 위치가 새롭게 섞였습니다!", "🔀");
+    }
+
+    // 칸 이름 선택 모달
+    function openCellPickModal(idx) {
+      activeCellIndex = idx;
+      const cell = playerState.cells[idx];
+      document.getElementById("cellModalQuestionText").textContent = cell.q;
+      const inputEl = document.getElementById("cellModalNameInput");
+      inputEl.value = cell.guess || "";
+
+      const candGrid = document.getElementById("cellModalCandidatesGrid");
+      candGrid.innerHTML = "";
+      activeGame.candidates.forEach(candName => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isCurrent = normalizePersonName(candName) === normalizePersonName(cell.guess);
+        btn.className = isCurrent
+          ? "py-2 px-2 rounded-xl bg-indigo-600 text-white font-extrabold text-xs truncate transition"
+          : "py-2 px-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-800 font-bold text-xs truncate transition border border-slate-200/80";
+        btn.textContent = candName;
+        btn.onclick = () => {
+          inputEl.value = candName;
+          saveCellModalChoice();
+        };
+        candGrid.appendChild(btn);
+      });
+
+      document.getElementById("cellPickModal").classList.remove("hidden");
+    }
+
+    function closeCellPickModal() {
+      document.getElementById("cellPickModal").classList.add("hidden");
+      activeCellIndex = -1;
+    }
+
+    function clearCellModalChoice() {
+      document.getElementById("cellModalNameInput").value = "";
+      saveCellModalChoice();
+    }
+
+    function saveCellModalChoice() {
+      if (activeCellIndex === -1) return;
+      const val = document.getElementById("cellModalNameInput").value.trim();
+      playerState.cells[activeCellIndex].guess = val;
+      persistPlayerSession();
+      renderParticipantView();
+      closeCellPickModal();
+    }
+
+    // 블라인드 제출 확인 및 처리
+    function openBlindSubmitModal() {
+      const total = playerState.cells.length;
+      const filled = playerState.cells.filter(c => c.guess.trim().length > 0).length;
+      const desc = document.getElementById("blindSubmitModalDesc");
+
+      if (filled < total) {
+        desc.innerHTML = `아직 <strong>${total - filled}칸</strong>이 비어 있습니다! 제출 후에는 수정할 수 없으며, 정답 유출 방지를 위해 채점 결과는 주최자 집계 전까지 비공개로 접수됩니다.`;
+      } else {
+        desc.textContent = "모든 칸을 작성하셨습니다! 제출 후에는 수정할 수 없으며, 정답 유출 방지를 위해 채점 결과는 비공개로 접수됩니다.";
+      }
+
+      document.getElementById("blindSubmitModal").classList.remove("hidden");
+    }
+
+    function closeBlindSubmitModal() {
+      document.getElementById("blindSubmitModal").classList.add("hidden");
+    }
+
+    function confirmBlindSubmission() {
+      closeBlindSubmitModal();
+      playerState.submitted = true;
+      persistPlayerSession();
+      renderParticipantView();
+      showToast("블라인드 제출이 완료되었습니다! 코드를 복사해 주최자에게 보내주세요.", "🔒");
+    }
+
+    function buildPlayerSubmissionText() {
+      const compactSub = {
+        v: 3,
+        n: playerState.playerName,
+        s: playerState.size,
+        cells: playerState.cells.map(c => [c.q, c.a, c.guess])
+      };
+      const encoded = encodeSecurePayload(compactSub);
+      return [
+        `🔒 [TMI 빙고 제출] ${playerState.playerName}`,
+        `BINGO_SUB::${encoded}`
+      ].join("\n");
+    }
+
+    function copyPlayerSubmissionCode() {
+      const text = buildPlayerSubmissionText();
+      copyToClipboard(text, "제출 코드가 복사되었습니다! 주최자 카톡으로 전송해 주세요!");
+    }
+
+    // =========================================================
+    // 6. 빙고 줄 수 계산 로직
+    // =========================================================
+    function evaluateBingoLines(size, boolMatrix) {
+      let lines = 0;
+      const winCellIndices = new Set();
+
+      for (let r = 0; r < size; r++) {
+        const rowIdxs = [];
+        let allTrue = true;
+        for (let c = 0; c < size; c++) {
+          const idx = r * size + c;
+          rowIdxs.push(idx);
+          if (!boolMatrix[idx]) allTrue = false;
+        }
+        if (allTrue) {
+          lines++;
+          rowIdxs.forEach(i => winCellIndices.add(i));
+        }
+      }
+
+      for (let c = 0; c < size; c++) {
+        const colIdxs = [];
+        let allTrue = true;
+        for (let r = 0; r < size; r++) {
+          const idx = r * size + c;
+          colIdxs.push(idx);
+          if (!boolMatrix[idx]) allTrue = false;
+        }
+        if (allTrue) {
+          lines++;
+          colIdxs.forEach(i => winCellIndices.add(i));
+        }
+      }
+
+      const diag1 = [];
+      let d1Ok = true;
+      for (let i = 0; i < size; i++) {
+        const idx = i * size + i;
+        diag1.push(idx);
+        if (!boolMatrix[idx]) d1Ok = false;
+      }
+      if (d1Ok) {
+        lines++;
+        diag1.forEach(i => winCellIndices.add(i));
+      }
+
+      const diag2 = [];
+      let d2Ok = true;
+      for (let i = 0; i < size; i++) {
+        const idx = i * size + (size - 1 - i);
+        diag2.push(idx);
+        if (!boolMatrix[idx]) d2Ok = false;
+      }
+      if (d2Ok) {
+        lines++;
+        diag2.forEach(i => winCellIndices.add(i));
+      }
+
+      return { lines, winCellIndices };
+    }
+
+    // =========================================================
+    // 7. 주최자 기능 (2): 실시간 순위 집계함 & 결과 발표 공유 생성
+    // =========================================================
+    function processHostSubmissions() {
+      const rawText = document.getElementById("hostSubmissionsPasteBox").value;
+      const tokenMatches = rawText.match(/BINGO_SUB::([A-Za-z0-9\-_]+)/g);
+
+      if (!tokenMatches || tokenMatches.length === 0) {
+        showToast("붙여넣은 내용에서 유효한 'BINGO_SUB::...' 제출 코드를 찾지 못했습니다.", "⚠️");
+        return;
+      }
+
+      const uniqueByPlayer = new Map();
+
+      for (const fullToken of tokenMatches) {
+        const encoded = fullToken.replace("BINGO_SUB::", "");
+        const parsed = decodeSecurePayload(encoded);
+        if (!parsed || !parsed.n || !Array.isArray(parsed.cells)) continue;
+
+        const size = parsed.s || 3;
+        const gradedCells = parsed.cells.map(triple => {
+          const q = triple[0];
+          const a = triple[1];
+          const guess = triple[2] || "";
+          const isCorrect = normalizePersonName(guess).length > 0 &&
+            normalizePersonName(guess) === normalizePersonName(a);
+          return { q, a, guess, isCorrect };
+        });
+
+        const correctCount = gradedCells.filter(c => c.isCorrect).length;
+        const total = gradedCells.length;
+        const { lines } = evaluateBingoLines(size, gradedCells.map(c => c.isCorrect));
+        const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+        uniqueByPlayer.set(parsed.n.trim(), {
+          name: parsed.n.trim(),
+          size,
+          bingoLines: lines,
+          correctCount,
+          total,
+          accuracy,
+          cells: gradedCells
+        });
+      }
+
+      if (uniqueByPlayer.size === 0) {
+        showToast("제출 데이터를 해독할 수 없습니다. 다시 복사해 주세요.", "⚠️");
+        return;
+      }
+
+      hostSubmissions = Array.from(uniqueByPlayer.values());
+      document.getElementById("hostAggCount").textContent = hostSubmissions.length;
+      document.getElementById("hostAggregatedDashboard").classList.remove("hidden");
+
+      renderHostAggregatedViews();
+      showToast(`총 ${hostSubmissions.length}명의 자동 채점 및 순위 집계가 완료되었습니다!`, "📊");
+    }
+
+    function changeHostSortMode(mode) {
+      hostSortMode = mode;
+      const btnBingo = document.getElementById("hostSortBingoBtn");
+      const btnCorrect = document.getElementById("hostSortCorrectBtn");
+
+      if (mode === "bingo") {
+        btnBingo.className = "px-2.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition";
+        btnCorrect.className = "px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition";
+      } else {
+        btnCorrect.className = "px-2.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition";
+        btnBingo.className = "px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition";
+      }
+
+      if (hostSubmissions.length > 0) {
+        renderHostAggregatedViews();
+      }
+    }
+
+    function getSortedSubmissions(list, sortMode) {
+      const sorted = [...list].sort((a, b) => {
+        if (sortMode === "bingo") {
+          if (b.bingoLines !== a.bingoLines) return b.bingoLines - a.bingoLines;
+          return b.correctCount - a.correctCount;
+        } else {
+          if (b.correctCount !== a.correctCount) return b.correctCount - a.correctCount;
+          return b.bingoLines - a.bingoLines;
+        }
+      });
+
+      let currentRank = 1;
+      return sorted.map((item, idx) => {
+        if (idx > 0) {
+          const prev = sorted[idx - 1];
+          const isTie = item.bingoLines === prev.bingoLines && item.correctCount === prev.correctCount;
+          if (!isTie) currentRank = idx + 1;
+        }
+        return { ...item, rank: currentRank };
+      });
+    }
+
+    function computeQuestionStats(submissions) {
+      const map = new Map();
+      submissions.forEach(sub => {
+        sub.cells.forEach(c => {
+          const key = `${c.q}|||${c.a}`;
+          if (!map.has(key)) {
+            map.set(key, { q: c.q, a: c.a, total: 0, correct: 0 });
+          }
+          const rec = map.get(key);
+          rec.total++;
+          if (c.isCorrect) rec.correct++;
+        });
+      });
+
+      return Array.from(map.values())
+        .map(item => ({
+          ...item,
+          rate: item.total > 0 ? Math.round((item.correct / item.total) * 100) : 0
+        }))
+        .sort((a, b) => b.rate - a.rate);
+    }
+
+    function renderHostAggregatedViews() {
+      const ranked = getSortedSubmissions(hostSubmissions, hostSortMode);
+      const qStats = computeQuestionStats(hostSubmissions);
+
+      const listEl = document.getElementById("hostRankingList");
+      listEl.innerHTML = "";
+      ranked.forEach(sub => {
+        const medal = sub.rank === 1 ? "🥇" : sub.rank === 2 ? "🥈" : sub.rank === 3 ? "🥉" : `${sub.rank}위`;
+        const rowBtn = document.createElement("button");
+        rowBtn.type = "button";
+        rowBtn.onclick = () => openParticipantDetailModal(sub);
+        rowBtn.className = `w-full p-3.5 rounded-2xl border flex items-center justify-between gap-2 text-left transition hover:shadow-xs ${
+          sub.rank === 1
+            ? "bg-amber-50/70 border-amber-400"
+            : "bg-slate-50/60 hover:bg-slate-100/70 border-slate-200"
+        }`;
+        rowBtn.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-8 text-center font-extrabold ${sub.rank <= 3 ? "text-xl" : "text-xs text-slate-500"} shrink-0">
+              ${medal}
+            </span>
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm sm:text-base text-slate-900 truncate">${escapeHtml(sub.name)}</div>
+              <div class="text-[11px] text-indigo-600 font-semibold">터치하여 O/X 빙고판 보기 →</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2.5 py-1 rounded-xl bg-slate-900 text-amber-300 text-xs font-extrabold">
+              ${sub.bingoLines}줄
+            </span>
+            <span class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-bold">
+              ${sub.correctCount}/${sub.total} (${sub.accuracy}%)
+            </span>
+          </div>
+        `;
+        listEl.appendChild(rowBtn);
+      });
+
+      const statsEl = document.getElementById("hostQuestionStatsList");
+      statsEl.innerHTML = "";
+      qStats.forEach(st => {
+        const barColor = st.rate >= 70 ? "bg-emerald-500" : st.rate >= 40 ? "bg-amber-500" : "bg-rose-500";
+        const card = document.createElement("div");
+        card.className = "p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5";
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2 text-xs">
+            <div class="font-bold text-slate-800 word-keep">
+              ${escapeHtml(st.q)} <span class="text-indigo-600 font-extrabold">[정답: ${escapeHtml(st.a)}]</span>
+            </div>
+            <span class="font-extrabold text-slate-900 shrink-0">${st.rate}% (${st.correct}/${st.total})</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} rounded-full" style="width: ${st.rate}%"></div>
+          </div>
+        `;
+        statsEl.appendChild(card);
+      });
+
+      const gameTitle = document.getElementById("hostTitleInput").value.trim() || "2026 연말 회식 우리 팀 TMI 빙고";
+      const resultPayload = {
+        t: gameTitle,
+        m: hostSortMode,
+        p: ranked.map(r => ({
+          n: r.name,
+          k: r.rank,
+          s: r.size,
+          b: r.bingoLines,
+          c: r.correctCount,
+          t: r.total,
+          a: r.accuracy,
+          g: r.cells.map(c => [c.q, c.a, c.guess, c.isCorrect ? 1 : 0])
+        }))
+      };
+      const encodedRes = encodeSecurePayload(resultPayload);
+      lastGeneratedResultCode = `BINGO_RES::${encodedRes}`;
+    }
+
+    function copyPublicResultKakaoMessage() {
+      if (!lastGeneratedResultCode) return;
+      const gameTitle = document.getElementById("hostTitleInput").value.trim() || "2026 연말 회식 우리 팀 TMI 빙고";
+      const ranked = getSortedSubmissions(hostSubmissions, hostSortMode);
+      const top3 = ranked.slice(0, 3).map(r => `${r.rank}위 ${r.name}(${r.bingoLines}줄/${r.correctCount}개)`).join(", ");
+      const publicUrl = getPublicHttpUrl();
+
+      const lines = [
+        `🏆 [${gameTitle}] 최종 결과 발표!`,
+        `🥇 상위권: ${top3}`,
+        ``
+      ];
+      if (publicUrl) {
+        const encodedOnly = lastGeneratedResultCode.replace("BINGO_RES::", "");
+        lines.push(`👉 결과 바로 보기 링크: ${publicUrl}#res=${encodedOnly}`);
+        lines.push(`(또는 아래 메시지를 복사해 [🏆 결과 발표 보기] 탭에 붙여넣으세요!)`);
+      } else {
+        lines.push(`아래 메시지 전체를 복사해 웹앱 상단 [🏆 결과 발표 보기] 탭에 붙여넣으면 전체 순위와 실제 정답, 내 빙고판을 확인할 수 있습니다!`);
+      }
+      lines.push(``, lastGeneratedResultCode);
+
+      copyToClipboard(lines.join("\n"), "카톡 결과 발표 메시지가 복사되었습니다! 단톡방에 공유해 주세요!");
+    }
+
+    function copyPublicResultDirectLink() {
+      if (!lastGeneratedResultCode) return;
+      const publicUrl = getPublicHttpUrl();
+      const encodedOnly = lastGeneratedResultCode.replace("BINGO_RES::", "");
+
+      if (publicUrl) {
+        const fullLink = `${publicUrl}#res=${encodedOnly}`;
+        copyToClipboard(fullLink, "결과 발표 직통 링크가 복사되었습니다!");
+      } else {
+        copyToClipboard(lastGeneratedResultCode, "결과 발표 코드가 복사되었습니다!");
+      }
+    }
+
+    function clearHostAggregated() {
+      document.getElementById("hostSubmissionsPasteBox").value = "";
+      document.getElementById("hostAggregatedDashboard").classList.add("hidden");
+      hostSubmissions = [];
+      lastGeneratedResultCode = "";
+    }
+
+    // =========================================================
+    // 8. 🏆 결과 발표 보기 탭 (팀원 각자 폰에서 순위/정답/내 빙고판 확인)
+    // =========================================================
+    function extractResultToken(rawText) {
+      if (!rawText) return null;
+      const hashMatch = rawText.match(/#res=([A-Za-z0-9\-_]+)/);
+      if (hashMatch) return hashMatch[1];
+      const codeMatch = rawText.match(/BINGO_RES::([A-Za-z0-9\-_]+)/);
+      if (codeMatch) return codeMatch[1];
+      const trimmed = rawText.trim();
+      if (/^[A-Za-z0-9\-_]{24,}$/.test(trimmed)) return trimmed;
+      return null;
+    }
+
+    function loadPublicResultFromInput() {
+      const raw = document.getElementById("publicResultPasteInput").value;
+      const token = extractResultToken(raw);
+      if (!token) {
+        showToast("유효한 결과 발표 코드(BINGO_RES::...)를 찾지 못했습니다.", "⚠️");
+        return;
+      }
+      renderPublicResultFromToken(token, true);
+    }
+
+    function renderPublicResultFromToken(token, celebrate = false) {
+      const parsed = decodeSecurePayload(token);
+      if (!parsed || !Array.isArray(parsed.p)) {
+        showToast("결과 발표 데이터가 올바르지 않습니다.", "⚠️");
+        return false;
+      }
+
+      const players = parsed.p.map(item => ({
+        name: item.n,
+        rank: item.k,
+        size: item.s || 3,
+        bingoLines: item.b,
+        correctCount: item.c,
+        total: item.t,
+        accuracy: item.a,
+        cells: (item.g || []).map(arr => ({
+          q: arr[0],
+          a: arr[1],
+          guess: arr[2] || "",
+          isCorrect: arr[3] === 1
+        }))
+      }));
+
+      document.getElementById("publicResultInputBox").classList.add("hidden");
+      document.getElementById("publicResultDashboard").classList.remove("hidden");
+
+      document.getElementById("pubTotalPlayers").textContent = players.length;
+      document.getElementById("pubGameTitle").textContent = `${parsed.t || "우리 팀 TMI 빙고"} 최종 결과`;
+      document.getElementById("pubSortBadge").textContent =
+        parsed.m === "correct" ? "정답 개수 우선 정렬" : "빙고 줄 수 우선 정렬";
+
+      const rankList = document.getElementById("pubRankingList");
+      rankList.innerHTML = "";
+      players.forEach(p => {
+        const medal = p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : p.rank === 3 ? "🥉" : `${p.rank}위`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.onclick = () => openParticipantDetailModal(p);
+        btn.className = `w-full p-3.5 rounded-2xl border flex items-center justify-between gap-2 text-left transition active:scale-[0.99] ${
+          p.rank === 1
+            ? "bg-amber-50 border-amber-400 shadow-xs"
+            : "bg-slate-50/70 hover:bg-indigo-50/50 border-slate-200"
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-8 text-center font-extrabold ${p.rank <= 3 ? "text-xl" : "text-xs text-slate-500"} shrink-0">
+              ${medal}
+            </span>
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm sm:text-base text-slate-900 truncate">${escapeHtml(p.name)}</div>
+              <div class="text-[11px] text-purple-600 font-semibold">눌러서 내 빙고판 O/X 보기 →</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2.5 py-1 rounded-xl bg-slate-900 text-amber-300 text-xs font-extrabold">
+              ${p.bingoLines}줄
+            </span>
+            <span class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-bold">
+              ${p.correctCount}/${p.total} (${p.accuracy}%)
+            </span>
+          </div>
+        `;
+        rankList.appendChild(btn);
+      });
+
+      const qStats = computeQuestionStats(players);
+      const qListEl = document.getElementById("pubQuestionStatsList");
+      qListEl.innerHTML = "";
+      qStats.forEach(st => {
+        const barColor = st.rate >= 70 ? "bg-emerald-500" : st.rate >= 40 ? "bg-amber-500" : "bg-rose-500";
+        const card = document.createElement("div");
+        card.className = "p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5";
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2 text-xs">
+            <div class="font-bold text-slate-800 word-keep">
+              ${escapeHtml(st.q)} <span class="text-purple-700 font-extrabold">[정답: ${escapeHtml(st.a)}]</span>
+            </div>
+            <span class="font-extrabold text-slate-900 shrink-0">${st.rate}% (${st.correct}/${st.total})</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} rounded-full" style="width: ${st.rate}%"></div>
+          </div>
+        `;
+        qListEl.appendChild(card);
+      });
+
+      if (celebrate && typeof confetti === "function") {
+        confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
+      }
+      return true;
+    }
+
+    function resetPublicResultView() {
+      document.getElementById("publicResultInputBox").classList.remove("hidden");
+      document.getElementById("publicResultDashboard").classList.add("hidden");
+    }
+
+    // =========================================================
+    // 9. 개인별 O/X 상세 빙고판 모달 (주최자 & 결과발표 공용)
+    // =========================================================
+    function openParticipantDetailModal(sub) {
+      const medal = sub.rank === 1 ? "🥇 1위" : sub.rank === 2 ? "🥈 2위" : sub.rank === 3 ? "🥉 3위" : `${sub.rank}위`;
+      document.getElementById("detailModalRankBadge").textContent = medal;
+      document.getElementById("detailModalPlayerTitle").textContent = `${sub.name}님의 빙고판 채점 결과`;
+      document.getElementById("detailModalScoreSub").textContent =
+        `${sub.bingoLines}줄 빙고 · 정답 ${sub.correctCount}/${sub.total}개 (${sub.accuracy}%)`;
+
+      const { winCellIndices } = evaluateBingoLines(sub.size, sub.cells.map(c => c.isCorrect));
+      const grid = document.getElementById("detailModalGrid");
+      grid.style.gridTemplateColumns = `repeat(${sub.size}, minmax(0, 1fr))`;
+      grid.innerHTML = "";
+
+      sub.cells.forEach((cell, idx) => {
+        const isWin = winCellIndices.has(idx);
+        const div = document.createElement("div");
+        div.className = `aspect-square rounded-2xl p-2 flex flex-col justify-between text-center border-2 ${
+          isWin
+            ? "bingo-line-cell text-amber-950"
+            : cell.isCorrect
+            ? "bg-emerald-50 border-emerald-500 text-emerald-950"
+            : "bg-rose-50/90 border-rose-300 text-slate-700"
+        }`;
+
+        div.innerHTML = `
+          <div class="text-[10px] sm:text-[11px] font-semibold leading-snug word-keep line-clamp-3 flex-grow flex items-center justify-center">
+            ${escapeHtml(cell.q)}
+          </div>
+          <div class="mt-1 w-full">
+            ${
+              cell.isCorrect
+                ? `<div class="px-1 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-extrabold truncate">⭕ ${escapeHtml(cell.a)}</div>`
+                : `<div class="px-1 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-[9px] leading-tight">
+                     <div class="line-through opacity-75 truncate">❌ ${escapeHtml(cell.guess || "미입력")}</div>
+                     <div class="font-extrabold text-slate-900 truncate">정답: ${escapeHtml(cell.a)}</div>
+                   </div>`
+            }
+          </div>
+        `;
+        grid.appendChild(div);
+      });
+
+      document.getElementById("participantDetailModal").classList.remove("hidden");
+    }
+
+    function closeParticipantDetailModal() {
+      document.getElementById("participantDetailModal").classList.add("hidden");
+    }
+
+    // =========================================================
+    // 10. 초기 로드 및 URL 해시(#inv=..., #res=...) 자동 감지
+    // =========================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      const hash = window.location.hash || "";
+      try {
+        isHostUnlocked = localStorage.getItem(STORAGE_KEY_HOST_UNLOCKED) === "true";
+      } catch (e) {
+        isHostUnlocked = false;
+      }
+      applyHostVisibilityState();
+
+      try {
+        const savedHost = JSON.parse(localStorage.getItem(STORAGE_KEY_HOST) || "null");
+        const savedPin = localStorage.getItem(STORAGE_KEY_HOST_PIN) || (savedHost && savedHost.pin) || "1234";
+        document.getElementById("hostPinSettingInput").value = savedPin;
+
+        if (savedHost && savedHost.cluesRaw) {
+          document.getElementById("hostTitleInput").value = savedHost.title || "2026 연말 회식 우리 팀 TMI 빙고";
+          document.getElementById("hostCluesTextarea").value = savedHost.cluesRaw;
+          document.getElementById("hostCandidatesInput").value = savedHost.candidatesRaw || "";
+          selectHostGridSize(savedHost.size || 3);
+        } else {
+          document.getElementById("hostCluesTextarea").value = SAMPLE_CLUES;
+          refreshHostClueCount();
+        }
+      } catch (e) {
+        document.getElementById("hostCluesTextarea").value = SAMPLE_CLUES;
+        refreshHostClueCount();
+      }
+
+      checkPlayerResumeBanner();
+
+      // URL 해시에 초대 코드(#inv=...)가 있으면 자동 세팅
+      if (hash.startsWith("#inv=")) {
+        const token = hash.substring(5);
+        const decoded = decodeSecurePayload(token);
+        if (decoded && Array.isArray(decoded.c)) {
+          if (decoded.p) {
+            inviteEmbeddedPin = String(decoded.p).trim();
+            document.getElementById("hostPinSettingInput").value = inviteEmbeddedPin;
+          }
+          switchTopTab("player");
+          document.getElementById("playerInviteInput").value = `BINGO_INVITE::${token}`;
+          document.getElementById("manualInviteInputWrapper").classList.add("hidden");
+          document.getElementById("autoInviteLoadedBanner").classList.remove("hidden");
+          document.getElementById("autoInviteGameTitle").textContent = decoded.t || "우리 팀 TMI 빙고";
+          document.getElementById("playerJoinHeading").textContent = "내 이름을 입력하고 빙고 시작!";
+          document.getElementById("playerJoinSubDesc").textContent =
+            "게임 정보가 자동으로 연결되었습니다. 본인 이름만 입력하고 바로 시작해 주세요!";
+        }
+      }
+
+      // URL 해시에 결과 발표 코드(#res=...)가 있으면 즉시 '🏆 결과 발표 보기' 화면 오픈
+      if (hash.startsWith("#res=")) {
+        const token = hash.substring(5);
+        if (token) {
+          switchTopTab("result");
+          renderPublicResultFromToken(token, true);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
